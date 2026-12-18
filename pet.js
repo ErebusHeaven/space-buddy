@@ -1,0 +1,1041 @@
+// อวกาศบนหน้าเว็บ: จรวด จานบิน หุ่นยนต์ เอเลี่ยน นักบินอวกาศ + รถสำรวจคอยเก็บของที่ตกถึงพื้น
+(() => {
+  if (window.top !== window || window.__spaceBuddy) return;
+  window.__spaceBuddy = true;
+
+  const SP = window.SEA_SPECIES, CLEANER = window.SEA_CLEANER;
+  let S = { ...window.SEA_DEFAULTS, pets: [] };
+
+  const PET_CSS = `
+:host{all:initial}
+.layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;font-family:"Leelawadee UI","Noto Sans Thai",Tahoma,system-ui,sans-serif}
+.pet{position:absolute;left:0;top:0;pointer-events:auto;cursor:grab;will-change:transform;touch-action:none;user-select:none;-webkit-user-select:none}
+.pet:hover{z-index:5}
+.pet.cleaner{cursor:pointer;z-index:1}
+.pet.drag{cursor:grabbing;z-index:6}
+.flip,.tilt,.bob{width:100%;height:100%}
+.flip{transition:transform .35s ease}
+.bob{animation:bob 2.8s ease-in-out infinite}
+.pet:nth-child(2n) .bob{animation-duration:3.3s;animation-delay:-1s}
+.pet:nth-child(3n) .bob{animation-duration:2.5s;animation-delay:-2s}
+.cleaner .bob{animation:none}
+.bob svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 3px 4px rgba(0,30,60,.25))}
+.hungry .bob svg{filter:saturate(.5) drop-shadow(0 3px 4px rgba(0,30,60,.25))}
+.glowing .bob svg{filter:drop-shadow(0 0 10px #ffe066) drop-shadow(0 0 3px #fff)}
+@keyframes bob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+.say{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translate(-50%,6px);background:#fff;color:#16324f;font-size:13px;line-height:1.4;padding:6px 11px;border-radius:12px;box-shadow:0 4px 14px rgba(0,40,80,.2);white-space:nowrap;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+.say::after{content:"";position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:#fff}
+.say.show{opacity:1;transform:translate(-50%,0)}
+.tools{position:absolute;top:100%;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;padding:3px 4px 3px 10px;background:rgba(255,255,255,.96);border-radius:999px;box-shadow:0 3px 10px rgba(0,40,80,.2);opacity:0;pointer-events:none;transition:opacity .15s;white-space:nowrap;font-size:12px;color:#16324f}
+.cleaner .tools{padding:3px 10px}
+.low .tools{top:auto;bottom:100%}
+.pet:hover .tools{opacity:1;pointer-events:auto}
+.pet.drag .tools{opacity:0}
+.feed{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:#1864ab;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#e3f2ff}
+.feed:hover{background:#c8e6ff}
+.hide .p-mast{transform:scaleY(.15)}
+.bub{position:absolute;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff6c8;box-shadow:0 0 6px 2px rgba(255,214,90,.8);pointer-events:none;animation:rise 2.4s ease-out forwards}
+@keyframes rise{to{translate:var(--dx) -110px;opacity:0;scale:1.7}}
+.fx{position:absolute;font-size:18px;margin:-10px;pointer-events:none;animation:up 1.2s ease-out forwards}
+.fx.small{font-size:12px}
+@keyframes up{to{translate:var(--dx) -60px;opacity:0;scale:1.3}}
+.ink{position:absolute;width:14px;height:14px;margin:-7px;border-radius:50%;background:rgba(120,220,140,.55);pointer-events:none;animation:ink 1.5s ease-out forwards}
+@keyframes ink{to{translate:var(--dx) var(--dy);scale:3.5;opacity:0}}
+.item{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.item svg{width:100%;height:100%;display:block;overflow:visible}
+.item.rock{width:18px;height:18px;margin:-9px}
+.item.rock.hot svg{filter:drop-shadow(0 0 3px #ffb347) drop-shadow(0 -4px 5px rgba(255,120,40,.8))}
+.item.o2{width:13px;height:22px;margin:-11px -6.5px}
+.item.o2 svg{filter:drop-shadow(0 0 3px rgba(120,200,255,.9))}
+.debris{position:absolute;width:6px;height:6px;margin:-3px;border-radius:2px;background:#8d6e63;pointer-events:none;animation:ink .8s ease-out forwards}
+.scared .bob{animation:shiver .09s linear infinite alternate}
+@keyframes shiver{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
+.ent{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.eflip{width:100%;height:100%;transition:transform .3s ease}
+.ent svg{width:100%;height:100%;display:block;overflow:visible}
+.shark{z-index:8}.shark svg{filter:drop-shadow(0 5px 10px rgba(80,30,160,.35))}
+.sk-tail,.wh-tail,.wf-tail{transform-box:fill-box;transform-origin:100% 50%}
+.sk-tail{animation:wag .32s ease-in-out infinite alternate}
+.wh-tail{animation:shimmer 1.4s ease-in-out infinite alternate}
+@keyframes shimmer{from{transform:scaleY(.9);opacity:.85}to{transform:scaleY(1.08);opacity:1}}
+.bh-swirl{transform-box:fill-box;transform-origin:50% 50%;animation:spin 2.2s linear infinite}
+@keyframes spin{to{transform:rotate(-360deg)}}
+.cap-blink{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.wf-tail{animation:shimmer .3s ease-in-out infinite alternate}
+.wild svg{filter:drop-shadow(0 0 4px rgba(255,230,120,.8))}
+.wild:nth-child(2n) .wf-tail{animation-delay:-.1s}
+@keyframes wag{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+.sk-open{display:none}.shark.chomp .sk-open{display:inline}.shark.chomp .sk-closed{display:none}
+.whale{opacity:.85}.hole{z-index:0}
+.ent.bottle{pointer-events:auto;cursor:pointer;z-index:7}
+.ent.bottle:hover svg{filter:drop-shadow(0 0 6px #fff6b0)}
+.fx.bite{font-size:20px;font-weight:800;color:#7b4fd6;text-shadow:0 1px 0 #fff}
+.meteor{position:absolute;left:0;top:0;width:var(--r);height:var(--r);margin:calc(var(--r) / -2);border-radius:50%;pointer-events:auto;cursor:pointer;z-index:7;background:radial-gradient(circle at 40% 40%,#fff 0 30%,#ffe680 55%,rgba(255,200,80,0) 72%);filter:drop-shadow(0 0 6px #ffd23f)}
+.meteor::before{content:"";position:absolute;inset:-12px;border-radius:50%}
+.meteor i{position:absolute;right:50%;top:50%;width:calc(var(--r) * 4);height:3px;margin-top:-1.5px;border-radius:3px;transform-origin:100% 50%;transform:rotate(var(--a));background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,240,180,.95));pointer-events:none}
+.popfx{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s) / -2);border-radius:50%;border:2px solid rgba(255,220,110,.95);pointer-events:none;animation:popr .4s ease-out forwards}
+@keyframes popr{to{scale:2;opacity:0}}
+.suck{position:absolute;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#e0b3ff;box-shadow:0 0 5px #b14cff;pointer-events:none;animation:suck 1.2s ease-in forwards}
+@keyframes suck{to{translate:var(--tx) var(--ty);scale:.2;opacity:0}}
+.toast{position:absolute;top:14px;left:50%;z-index:20;transform:translate(-50%,-24px);background:rgba(22,18,52,.95);color:#f3efff;border:1px solid rgba(180,150,255,.5);padding:8px 18px;border-radius:999px;font-size:14px;font-weight:600;box-shadow:0 6px 18px rgba(0,40,80,.22);opacity:0;transition:opacity .3s,transform .3s;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.card{position:absolute;z-index:15;width:240px;background:linear-gradient(160deg,#241b4f,#14102e);color:#f3efff;border:2px solid #8f6cff;border-radius:14px;padding:12px 16px 14px;box-shadow:0 10px 28px rgba(0,30,60,.3);font-size:14px;line-height:1.55;pointer-events:auto;animation:cardin .35s cubic-bezier(.3,1.4,.6,1)}
+@keyframes cardin{from{transform:scale(.6);opacity:0}}
+.card .ct{font-size:12px;font-weight:700;color:#ffd66b;margin-bottom:4px}
+.card .x{all:unset;position:absolute;top:6px;right:8px;cursor:pointer;font-size:12px;color:#cbbcff;width:22px;height:22px;display:grid;place-items:center;border-radius:50%}
+.card .x:hover{background:rgba(255,255,255,.12)}
+${window.SEA_BASE_CSS}`;
+
+  // ---------- DOM ----------
+  const host = document.createElement('div');
+  host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483646;';
+  const root = host.attachShadow({ mode: 'closed' });
+  root.innerHTML = `<style>${PET_CSS}</style><div class="layer"></div>`;
+  const layer = root.querySelector('.layer');
+
+  // ---------- helpers ----------
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const now = () => performance.now() / 1000;
+  const T = (el, v) => { if (el) el.style.transform = v; };
+  const alive = () => { try { return !!chrome.runtime?.id; } catch { return false; } };
+  const persist = () => { if (alive()) chrome.storage.local.set({ pets: S.pets }); };
+  let persistTimer = 0;
+  const persistSoon = () => { clearTimeout(persistTimer); persistTimer = setTimeout(persist, 800); };
+
+  // สิ่งที่เหตุการณ์อวกาศบอกให้เพื่อน ๆ รู้: สัตว์ประหลาดอยู่ไหน หลุมดำดูดแรงแค่ไหน มีอะไรน่ามอง ดาวตกที่ไล่ได้
+  const world = { shark: null, pull: null, attention: null, bubbles: [] };
+  // แรงดูดของหลุมดำ (ดูดเข้าแล้วหมุนวน ไม่ให้ตกลงไปจริง)
+  function pullAt(x, y) {
+    const P = world.pull;
+    if (!P || !P.s) return null;
+    const dx = P.x - x, dy = P.y - y, d = Math.hypot(dx, dy) || 1, s = P.s * clamp(260 / d, .4, 2.2);
+    if (d < 75) return { x: -dx / d * 1.5 - dy / d * s, y: -dy / d * 1.5 + dx / d * s };
+    return { x: dx / d * s - dy / d * s * .8, y: dy / d * s + dx / d * s * .8 };
+  }
+
+  let mouseX = innerWidth / 2, mouseY = innerHeight / 2;
+  addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; }, { passive: true });
+
+  function spawn(cls, px, py, text = '', vars = {}) {
+    const el = document.createElement('div');
+    el.className = cls;
+    el.textContent = text;
+    el.style.left = px + 'px'; el.style.top = py + 'px';
+    el.style.setProperty('--dx', rand(-18, 18).toFixed(0) + 'px');
+    for (const k in vars) el.style.setProperty(k, vars[k]);
+    el.addEventListener('animationend', () => el.remove());
+    layer.appendChild(el);
+  }
+
+  // ---------- อุกกาบาตกับถังออกซิเจน ----------
+  // rock = อุกกาบาต ให้น้อง ๆ บินไปชนให้แตก (สนุกขึ้น) · o2 = ถังออกซิเจน เติมออกซิเจน (ค่า hunger เดิม)
+  const ITEM_SVG = {
+    rock: '<svg viewBox="0 0 20 20"><path d="M4 7 Q6 2 11 3 Q17 3 17 9 Q18 15 12 17 Q5 18 3 13 Q2 10 4 7Z" fill="#8d6e63" stroke="#3e2723" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.8" fill="#6d4c41"/><circle cx="12.5" cy="12" r="1.4" fill="#6d4c41"/><path d="M6 6 Q8 4.5 10 4.5" stroke="#bcaaa4" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>',
+    o2: '<svg viewBox="0 0 14 24"><rect x="4.5" y=".8" width="5" height="4" rx="1" fill="#cbd5e0" stroke="#1f2a44" stroke-width="1.2"/><rect x="1" y="4" width="12" height="19" rx="5" fill="#4dabf7" stroke="#1f2a44" stroke-width="1.5"/><rect x="3" y="6.5" width="2" height="12" rx="1" fill="#fff" opacity=".6"/><text x="7.6" y="16.3" font-size="6" font-weight="700" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif">O2</text></svg>',
+  };
+  let foods = [];
+  function dropFood(cx, cy, n, kind = 'o2') {
+    const top = Math.max(10, cy - 70);
+    for (let i = 0; i < n && foods.length < 24; i++) {
+      const el = document.createElement('div');
+      el.className = 'item ' + kind + (kind === 'rock' ? ' hot' : '');
+      el.innerHTML = ITEM_SVG[kind];
+      layer.appendChild(el);
+      foods.push({
+        el, kind, x: clamp(cx + rand(-90, 90), 10, innerWidth - 10), y: top - i * 22, s: rand(0, 6),
+        rot: rand(0, 360), spin: rand(-3, 3), half: kind === 'rock' ? 8 : 11, landed: false, landedAt: 0,
+      });
+    }
+    for (const c of pets.values()) c.nextWander = 0;
+  }
+  function removeFood(f) { f.el.remove(); foods = foods.filter(o => o !== f); }
+  function updateFoods(t, k, H) {
+    for (const f of foods) {
+      if (!f.landed) {
+        f.y += (f.kind === 'rock' ? 1.5 : .9) * k; f.x += Math.sin(t * 2.6 + f.s) * .35 * k;
+        f.rot += f.spin * k;
+        const pf = pullAt(f.x, f.y); if (pf) f.x += pf.x * .6 * k;
+        f.x = clamp(f.x, 6, innerWidth - 6);
+        if (f.y >= H - f.half) {
+          f.landed = true; f.landedAt = t; f.el.classList.remove('hot');
+          if (f.kind === 'o2') f.rot = 90; else spawn('fx small', f.x, f.y - 6, '💨');
+        }
+      }
+      if (f.landed) f.y = H - f.half;
+      f.el.style.transform = `translate(${f.x}px,${f.y}px) rotate(${f.rot}deg)`;
+    }
+    // ถ้าปิดรถสำรวจ ของที่ตกถึงพื้นจะหายไปเองใน 1 นาที
+    if (!cleaner) for (const f of foods.slice()) if (f.landed && t - f.landedAt > 60) removeFood(f);
+  }
+
+  // ---------- phrases ----------
+  const SPECIES_LINES = {
+    rocket: ['3… 2… 1… ปล่อยตัว! 🚀', 'บินเร็วกว่าแสง!'],
+    ufo: ['วี้ว ๆ ~ 🛸', 'มาลักพาตัว… เอ้ย มาเที่ยวน่ะ'],
+    mecha: ['ระบบพร้อมรบ! 🤖', 'บูสเตอร์ทำงานปกติ ✅'],
+    astronaut: ['ฮูสตัน เรามีเรื่องสนุกแล้ว! 👨‍🚀', 'ก้าวเล็ก ๆ ของฉัน~'],
+    grey: ['ขอจดบันทึกมนุษย์หน่อยนะ 📝', 'ปิ๊บ ปิ๊บ… ชาวโลกน่ารักดี 👽'],
+    alien: ['มาจากดาวไกลแสนไกล 👽', 'สวัสดีชาวโลก!'],
+  };
+  function phrase(c) {
+    const hr = new Date().getHours(), d = c.data;
+    if (d.hunger < 30) return pick(['ออกซิเจนใกล้หมดแล้ว… 🥺', 'ขอถังออกซิเจนหน่อย O2', 'ชี้ที่ตัวเรา แล้วกด O2 ได้นะ']);
+    if (hr >= 23 || hr < 5) return pick(['ดึกแล้วนะ ไปนอนกันเถอะ 😴', 'หาวววว~ 🥱']);
+    if (hr >= 5 && hr < 10 && Math.random() < .3) return 'อรุณสวัสดิ์! ☀️';
+    const lines = ['วิ้ง วิ้ง~ ✨', `${d.name}อยู่ตรงนี้นะ`, 'ดื่มน้ำบ้างนะ 💧', 'พักสายตาสักแป๊บไหม 👀', 'สู้ ๆ นะ! 💪', 'ยิ้มหน่อยสิ 😊', ...(SPECIES_LINES[d.species] || []), 'มีอุกกาบาตให้ชนไหม? ☄️'];
+    if (pets.size > 1) lines.push('เพื่อนเยอะสนุกจัง 🌌', 'ไปลอยเล่นกับเพื่อนดีกว่า~');
+    return pick(lines);
+  }
+
+  // ---------- creature ----------
+  const pets = new Map();
+  let cleaner = null;
+
+  class Critter {
+    constructor(def, data, isCleaner = false) {
+      this.isCleaner = isCleaner;
+      this.data = data;
+      const el = this.el = document.createElement('div');
+      el.className = 'pet' + (isCleaner ? ' cleaner' : '');
+      el.innerHTML = `<div class="say"></div><div class="tools"><span class="nm"></span>${isCleaner ? '' : '<button class="feed" data-k="o2" title="ส่งถังออกซิเจน">O2</button><button class="feed" data-k="rock" title="ปล่อยอุกกาบาตให้ชน">☄️</button>'}</div><div class="flip"><div class="tilt"><div class="bob"></div></div></div>`;
+      const g = s => el.querySelector(s);
+      this.sayEl = g('.say'); this.nm = g('.nm'); this.flip = g('.flip'); this.tilt = g('.tilt'); this.bob = g('.bob');
+      Object.assign(this, {
+        x: 0, y: 0, vx: 0, vy: 0, dir: 1, tx: 0, ty: 0, nextWander: 0, burstUntil: 0,
+        ph: rand(0, 6), q: rand(0, 6), thrust: 1, legAmp: 0, blinkAt: now() + rand(1, 4), blinkUntil: 0,
+        pokeUntil: 0, shyUntil: 0, px: 0, py: 0, sayTimer: 0, lookAt: null, friend: null, hidden: false, zzAt: 0,
+      });
+      this.setDef(def);
+      this.nm.textContent = isCleaner ? def.label : data.name;
+      layer.appendChild(el);
+      this.bind();
+    }
+
+    setDef(def) {
+      this.def = def;
+      this.w = def.w * S.size; this.h = def.h * S.size;
+      this.el.style.width = this.w + 'px'; this.el.style.height = this.h + 'px';
+      this.bob.innerHTML = def.svg;
+      const svg = this.bob.firstElementChild;
+      const q = s => [...svg.querySelectorAll(s)];
+      this.P = {
+        tail: q('.p-tail')[0], dorsal: q('.p-dorsal')[0], fins: q('.p-fin'), fl: q('.p-fl'), head: q('.p-head')[0],
+        body: q('.p-body')[0], bell: q('.p-bell')[0], tents: q('.p-tent'), legs: q('.p-leg'), claws: q('.p-claw'),
+        stalks: q('.p-stalk'), shell: q('.p-shell')[0], arms: q('.p-arm'), legx: q('.p-legx'), flames: q('.p-flame'), wheels: q('.p-wheel'), eyes: q('.sb-eye'), pupils: q('.sb-pupil'),
+      };
+      if (!def.flips) this.dir = 1;
+      this.eyeS = 1;
+    }
+
+    place(W, H) {
+      this.x = rand(40, Math.max(41, W - this.w - 40));
+      this.y = this.def.mode === 'crawl' ? H - this.h - 2 : rand(60, Math.max(61, H - this.h - 60));
+      this.tx = this.x; this.ty = this.y;
+    }
+
+    bind() {
+      const el = this.el;
+      el.addEventListener('click', e => e.stopPropagation());
+      if (this.isCleaner) {
+        el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); this.poke(); });
+        return;
+      }
+      for (const b of el.querySelectorAll('.feed')) b.addEventListener('click', e => { e.stopPropagation(); dropFood(this.x + this.w / 2, this.y, b.dataset.k === 'rock' ? 3 : 2, b.dataset.k); });
+      let down = null;
+      el.addEventListener('pointerdown', e => {
+        if (e.target.closest && e.target.closest('.tools')) return;
+        e.preventDefault(); e.stopPropagation();
+        down = { x: e.clientX, y: e.clientY, ox: this.x, oy: this.y };
+        el.setPointerCapture(e.pointerId);
+      });
+      el.addEventListener('pointermove', e => {
+        if (!down) return;
+        const dx = e.clientX - down.x, dy = e.clientY - down.y;
+        if (!this.dragging && Math.hypot(dx, dy) > 5) {
+          this.dragging = true; el.classList.add('drag');
+          if (this.def.anim === 'octo') this.ink();
+          this.say(this.def.anim === 'octo' ? 'ปู๊ด! ปล่อยควันใส่ 💨' : 'ว้าาา~ 🌀', 1500);
+        }
+        if (this.dragging) { this.x = down.ox + dx; this.y = down.oy + dy; this.vx = this.vy = 0; }
+      });
+      const end = () => {
+        if (!down) return;
+        if (!this.dragging) this.poke();
+        this.dragging = false; down = null; el.classList.remove('drag');
+        this.tx = this.x; this.ty = this.y; this.nextWander = now() + 2.5;
+      };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+    }
+
+    say(text, ms = 3500) {
+      this.sayEl.textContent = text;
+      this.sayEl.classList.add('show');
+      clearTimeout(this.sayTimer);
+      this.sayTimer = setTimeout(() => this.sayEl.classList.remove('show'), ms);
+    }
+
+    mouth() {
+      const fx = this.dir > 0 ? this.def.mx : 1 - this.def.mx;
+      return { x: this.x + fx * this.w, y: this.y + this.def.my * this.h };
+    }
+
+    applyMood() {
+      if (!this.data) return;
+      this.el.classList.toggle('hungry', this.data.hunger < 30);
+      this.el.classList.toggle('starving', this.data.hunger <= 0);
+    }
+
+    flash(cls, ms) { this.el.classList.add(cls); clearTimeout(this['_' + cls]); this['_' + cls] = setTimeout(() => this.el.classList.remove(cls), ms); }
+
+    hearts() {
+      for (let i = 0; i < 3; i++)
+        setTimeout(() => spawn('fx', this.x + this.w / 2 + rand(-20, 20), this.y + rand(0, 10), pick(['💖', '💕', '✨'])), i * 120);
+    }
+
+    ink() {
+      for (let i = 0; i < 5; i++)
+        spawn('ink', this.x + this.w / 2 + rand(-10, 10), this.y + this.h * .75, '', { '--dx': rand(-40, 40) + 'px', '--dy': rand(10, 50) + 'px' });
+    }
+
+    poke() {
+      const t = now();
+      this.pokeUntil = t + 1.3;
+      if (this.isCleaner) {
+        this.shyUntil = t + 1.8;
+        this.setHidden(true);
+        this.say(pick(['อุ๊ย! 🙈', 'ตกใจหมดเลย!', 'อย่าแกล้งลุงสิ~']), 1800);
+        return;
+      }
+      this.data.happy = Math.min(100, this.data.happy + 6);
+      persist();
+      this.hearts(); this.flash('love', 1500);
+      const a = this.def.anim;
+      if (a === 'puffer') this.flash('glowing', 1500);
+      if (a === 'fish') this.tilt.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 650, easing: 'ease-in-out' });
+      else if (a === 'puffer') this.tilt.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.38)', offset: .25 }, { transform: 'scale(1.38)', offset: .8 }, { transform: 'scale(1)' }], { duration: 1500, easing: 'ease-out' });
+      else if (a === 'jelly') this.flash('glowing', 1400);
+      else this.tilt.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-12px)' }, { transform: 'translateY(0)' }], { duration: 420, easing: 'ease-out' });
+      const lines = { rocket: 'ตีลังกากลางอวกาศ~ 🌀', ufo: 'วิ้งงง 🛸', mecha: 'รับทราบ! 🫡', astronaut: 'ไฮ้ ชาวโลก! 👋', grey: 'ปิ๊บ! ตกใจหมด 👽', alien: 'จั๊กจี้หนวดเลย 👽' };
+      this.say(this.data.hunger < 30 ? 'ลูบหัวดีจัง แต่ออกซิเจนใกล้หมด 🥺' : pick([lines[this.data.species], 'ชอบจัง~ 💖', 'ฮิฮิ จั๊กจี้!', 'รักนะ! 💕']));
+    }
+
+    setHidden(v) { if (v !== this.hidden) { this.hidden = v; this.el.classList.toggle('hide', v); } }
+
+    eat(f) {
+      removeFood(f);
+      this.flash('chomp', 230);
+      this.bob.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12,.9)' }, { transform: 'scale(1)' }], { duration: 250 });
+      if (this.isCleaner) {
+        if (Math.random() < .25) this.say(pick(['เก็บกวาดเรียบร้อย ✨', 'อวกาศต้องสะอาด! 🧹', f.kind === 'rock' ? 'ได้ตัวอย่างหินไปวิจัย 🔬' : 'เก็บถังเปล่ากลับฐาน 🛢️']), 2200);
+        return;
+      }
+      if (f.kind === 'rock') {
+        // บินชนอุกกาบาตแตกกระจาย
+        spawn('fx bite', f.x, f.y - 10, pick(['ปัง!', 'ตูม!', 'โป๊ะ!']));
+        for (let i = 0; i < 6; i++) spawn('debris', f.x, f.y, '', { '--dx': rand(-40, 40) + 'px', '--dy': rand(-40, 30) + 'px' });
+        this.tilt.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-this.dir * 8}px)` }, { transform: 'translateX(0)' }], { duration: 260, easing: 'ease-out' });
+        this.data.happy = Math.min(100, this.data.happy + 5);
+        persist();
+        if (Math.random() < .35) this.say(pick(['ชนแตกแล้ว! 💥', 'อีกก้อน! ☄️', 'สนุกจัง~']), 1200);
+        return;
+      }
+      const was = this.data.hunger;
+      this.data.hunger = Math.min(100, this.data.hunger + 15);
+      this.data.happy = Math.min(100, this.data.happy + 2);
+      spawn('fx small', f.x, f.y - 8, '🫧');
+      persist(); this.applyMood();
+      if (this.data.hunger >= 97) this.say(was < 30 ? 'หายใจโล่งแล้ว ขอบคุณมาก ๆ 💕' : 'ออกซิเจนเต็มถังแล้ว 😮‍💨');
+      else if (Math.random() < .3) this.say('ฟู่~ สดชื่น', 900);
+    }
+
+    // ของที่ตัวนี้ไปถึงได้ (จุดชนต้องลงไปถึง) · ออกซิเจนใกล้หมดจะรีบไปหาถังออกซิเจนก่อน
+    pickFood(H) {
+      const m = this.mouth(), lowest = H - this.h + this.def.my * this.h + 3, d = this.data;
+      const wantO2 = d.hunger < 85, wantRock = d.happy < 97; // ออกซิเจนยังเยอะ เว้นถังไว้ให้ตัวที่ขาด
+      const preferO2 = d.hunger < 40 && foods.some(f => f.kind === 'o2' && (this.def.mode === 'crawl' || f.y <= lowest));
+      let best = null, bd = Infinity;
+      for (const f of foods) {
+        if (this.def.mode !== 'crawl' && f.y > lowest) continue;
+        if (f.kind === 'o2' ? !wantO2 : (!wantRock || preferO2)) continue;
+        const dd = Math.hypot(f.x - m.x, f.y - m.y);
+        if (dd < bd) { bd = dd; best = f; }
+      }
+      return best;
+    }
+
+    // ตกใจตอนสัตว์ประหลาดเข้าใกล้: แต่ละตัวป้องกันตัวไม่เหมือนกัน
+    react(t) {
+      const a = this.def.anim;
+      this.say(pick(['สัตว์ประหลาด!! 😱', 'ช่วยด้วยยย', 'หนีเร็ว!', 'อย่ากินเรานะ 😭']), 2000);
+      if (a === 'puffer') { this.flash('glowing', 3500); this.tilt.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.4)', offset: .12 }, { transform: 'scale(1.4)', offset: .88 }, { transform: 'scale(1)' }], { duration: 3500 }); }
+      else if (a === 'octo') this.ink();
+      else if (a === 'jelly') this.flash('glowing', 3000);
+      else if (a === 'humanoid') { this.pokeUntil = t + 3; this.burstUntil = t + .8; if (this.data.species === 'mecha') { this.say('ไม่ต้องกลัว ฉันคุ้มกันเอง! 🤖', 2200); } }
+      else if (a === 'fish') this.burstUntil = t + .8;
+    }
+
+    wander(t, W, H) {
+      if (world.bubbles.length && Math.random() < .6) {
+        const b = pick(world.bubbles);
+        this.tx = b.x - this.w / 2; this.ty = b.y - this.h / 2; this.nextWander = t + rand(1.5, 3);
+        return;
+      }
+      if (world.attention && Math.random() < .5) {
+        this.tx = clamp(world.attention.x - this.w / 2 + rand(-120, 120), 0, W - this.w);
+        this.ty = clamp(world.attention.y + rand(40, 140), 0, H - this.h);
+        this.nextWander = t + rand(2, 5);
+        return;
+      }
+      const r = Math.random(), others = [...pets.values()].filter(o => o !== this);
+      if (r < .12) { this.tx = mouseX - this.w / 2 + rand(-60, 60); this.ty = mouseY - this.h / 2 + rand(-60, 60); }
+      else if (r < .27 && others.length) { const o = pick(others); this.friend = o; this.tx = o.x + rand(-70, 70); this.ty = o.y + rand(-40, 40); }
+      else {
+        this.tx = rand(0, W - this.w);
+        this.ty = this.def.anim === 'jelly' ? clamp(this.y + rand(-260, 160), 0, H - this.h) : rand(0, H - this.h);
+      }
+      if (this.def.anim === 'fish' && Math.random() < .3) this.burstUntil = t + .55;
+      this.nextWander = t + rand(3, 9);
+    }
+
+    step(t, dt, W, H) {
+      const k = dt * 60, d = this.def, data = this.data;
+      if (!this.dragging) {
+        let max = d.speed, food = null, flee = null;
+        const threat = world.shark;
+        if (threat) {
+          const dx = this.x + this.w / 2 - threat.cx, dy = this.y + this.h / 2 - threat.cy, dist = Math.hypot(dx, dy) || 1;
+          if (dist < 420) flee = { dx: dx / dist, dy: dy / dist };
+        }
+        if (!flee) food = this.pickFood(H);
+        this.lookAt = flee ? { x: threat.cx, y: threat.cy } : food;
+        if (flee) {
+          this.tx = clamp(this.x + flee.dx * 320, 0, W - this.w);
+          this.ty = clamp(this.y + flee.dy * 240 + 60, 0, H - this.h);
+          max *= 2.3;
+          if (!this.scared) { this.scared = true; this.el.classList.add('scared'); this.react(t); }
+        } else {
+          if (this.scared && !threat) { this.scared = false; this.el.classList.remove('scared'); this.nextWander = 0; }
+          if (food) {
+            this.tx = food.x - (this.dir > 0 ? d.mx : 1 - d.mx) * this.w;
+            this.ty = food.y - d.my * this.h;
+            max *= 1.7;
+          } else if (data.hunger <= 0) { this.ty = H - this.h; max *= .35; }
+          else if (t > this.nextWander) this.wander(t, W, H);
+        }
+        if (data.hunger < 30 && !food && !flee) max *= .6;
+        if (t < this.burstUntil) max *= 2.4;
+        if (d.mode === 'crawl') this.ty = H - this.h - 2;
+
+        // ไม่ว่ายทับกัน
+        let sx = 0, sy = 0;
+        for (const o of pets.values()) {
+          if (o === this) continue;
+          const dx = (this.x + this.w / 2) - (o.x + o.w / 2), dy = (this.y + this.h / 2) - (o.y + o.h / 2);
+          const dist = Math.hypot(dx, dy) || 1, min = (this.w + o.w) * .38;
+          if (dist < min) { const f = (min - dist) / min * .7; sx += dx / dist * f; sy += dy / dist * f; }
+        }
+        if (this.friend && Math.hypot(this.friend.x - this.x, this.friend.y - this.y) < (this.w + this.friend.w) * .7) {
+          spawn('fx small', (this.x + this.friend.x + this.w) / 2, Math.min(this.y, this.friend.y), '💗');
+          this.friend = null;
+        }
+
+        const dx = this.tx - this.x, dy = this.ty - this.y, dd = Math.hypot(dx, dy);
+        let dvx = 0, dvy = 0;
+        if (dd > 4) { const s = Math.min(max, dd * .04 + .2); dvx = dx / dd * s; dvy = dy / dd * s; }
+        if (d.mode === 'pulse') { dvx *= this.thrust; dvy *= this.thrust; if (d.anim === 'jelly' && !food) dvy += .1; }
+        dvx += sx; if (d.mode !== 'crawl') dvy += sy;
+        const inr = Math.min(1, d.inertia * k);
+        this.vx += (dvx - this.vx) * inr; this.vy += (dvy - this.vy) * inr;
+        this.x += this.vx * k; this.y += this.vy * k;
+        const pf = pullAt(this.x + this.w / 2, this.y + this.h / 2);
+        if (pf) { this.x += pf.x * k * (d.mode === 'crawl' ? .25 : 1); if (d.mode !== 'crawl') this.y += pf.y * k; }
+
+        if (food) { const m = this.mouth(); if (Math.hypot(food.x - m.x, food.y - m.y) < 14 * S.size + 8) this.eat(food); }
+      }
+      this.render(t, dt, W, H);
+    }
+
+    stepCleaner(t, dt, W, H) {
+      const k = dt * 60, d = this.def;
+      this.y = H - this.h - 1;
+      let max = d.speed, food = null;
+      const shy = t < this.shyUntil || !!world.shark;
+      if (world.shark) this.setHidden(true);
+      if (!shy) {
+        const m = this.mouth();
+        let bd = Infinity;
+        for (const f of foods) if (f.landed && t - f.landedAt > .6) { const dd = Math.abs(f.x - m.x); if (dd < bd) { bd = dd; food = f; } }
+        if (food) {
+          this.setHidden(false); this.resting = false;
+          this.tx = food.x - (this.dir > 0 ? d.mx : 1 - d.mx) * this.w; max *= 1.6;
+        } else if (t > this.nextWander) {
+          this.resting = Math.random() < .45;
+          if (this.resting) { this.tx = this.x; this.setHidden(Math.random() < .5); }
+          else { this.setHidden(false); this.tx = rand(0, W - this.w); }
+          this.nextWander = t + rand(5, 14);
+        }
+        if (this.hidden && this.resting && t > this.zzAt) { spawn('fx small', this.x + this.w * .4, this.y, 'z'); this.zzAt = t + 2.5; }
+      } else this.tx = this.x;
+      this.lookAt = food;
+      const dx = this.tx - this.x;
+      const dvx = this.hidden || Math.abs(dx) < 3 ? 0 : Math.sign(dx) * Math.min(max, Math.abs(dx) * .04 + .15);
+      this.vx += (dvx - this.vx) * Math.min(1, d.inertia * k); this.vy = 0;
+      this.x += this.vx * k;
+      if (food) { const m = this.mouth(); if (Math.abs(food.x - m.x) < 12 * S.size + 6) this.eat(food); }
+      this.render(t, dt, W, H);
+    }
+
+    render(t, dt, W, H) {
+      this.x = clamp(this.x, 0, Math.max(0, W - this.w));
+      this.y = clamp(this.y, 0, Math.max(0, H - this.h));
+      if (this.def.flips && Math.abs(this.vx) > .2) this.dir = Math.sign(this.vx);
+      const ang = this.def.mode === 'swim' ? clamp(Math.atan2(this.vy, Math.abs(this.vx) + .01) * 28, -22, 22) : 0;
+      this.el.style.transform = `translate(${this.x}px,${this.y}px)`;
+      this.flip.style.transform = `scaleX(${this.dir})`;
+      this.tilt.style.transform = `rotate(${ang}deg)`;
+      this.el.classList.toggle('moving', Math.hypot(this.vx, this.vy) > .3);
+      this.el.classList.toggle('low', this.y + this.h > H - 40);
+      this.animate(t, dt);
+    }
+
+    // ขยับชิ้นส่วนแต่ละชิ้นตามความเร็วจริง ทำให้ว่ายเร็ว = กระพือเร็ว
+    animate(t, dt) {
+      const P = this.P, d = this.def;
+      const v = clamp(Math.hypot(this.vx, this.vy) / d.speed, 0, 2.5), moving = v > .15, poked = t < this.pokeUntil;
+      switch (d.anim) {
+        case 'fish': {
+          this.ph += dt * (6 + v * 10);
+          T(P.tail, `rotate(${Math.sin(this.ph) * (9 + v * 14)}deg)`);
+          T(P.dorsal, `skewX(${Math.sin(this.ph - 1) * (4 + v * 3)}deg)`);
+          for (const f of P.fins) T(f, `rotate(${Math.sin(this.ph * 1.6) * 24 + 8}deg)`);
+          break;
+        }
+        case 'turtle': {
+          this.ph += dt * (1.5 + v * 2.6);
+          const a = Math.sin(this.ph), b = Math.sin(this.ph + 1.3), amp = moving ? 1 : .45;
+          const [bt, ft, bb, fb] = P.fl;
+          T(ft, `rotate(${-a * 24 * amp}deg)`); T(fb, `rotate(${a * 24 * amp}deg)`);
+          T(bt, `rotate(${-b * 10 * amp}deg)`); T(bb, `rotate(${b * 10 * amp}deg)`);
+          T(P.head, poked ? 'translateX(-9px) scale(.92)' : `translate(${Math.sin(t * 1.3) * 1.2}px,${Math.sin(t * .9) * .8}px)`);
+          break;
+        }
+        case 'puffer': {
+          this.ph += dt * (11 + v * 8);
+          for (const f of P.fins) T(f, `rotate(${Math.sin(this.ph) * 30}deg)`);
+          T(P.tail, `rotate(${Math.sin(this.ph * .32) * (10 + v * 10)}deg)`);
+          T(P.body, `scale(${1 + Math.sin(t * 2.2) * .018})`);
+          break;
+        }
+        case 'octo': {
+          this.q += dt * (moving ? 4.4 : 2.2) * (poked ? 2 : 1);
+          const k = Math.max(0, Math.sin(this.q));
+          this.thrust = .3 + 1.35 * k;
+          T(P.bell, `scale(${1 + .05 * k},${1 - .1 * k})`);
+          P.tents.forEach((el, i) => T(el, `rotate(${Math.sin(this.q - 1 - i * .7) * (poked ? 16 : 8) + (i - 1.5) * k * 7}deg)`));
+          break;
+        }
+        case 'jelly': {
+          this.q += dt * (moving ? 3.2 : 2);
+          const s = Math.max(0, Math.sin(this.q)), k = s * Math.sqrt(s);
+          this.thrust = .2 + 1.7 * k;
+          T(P.bell, `scale(${1 + .08 * k},${1 - .13 * k})`);
+          P.tents.forEach((el, i) => T(el, `rotate(${Math.sin(this.q - 1.4 - i * .45) * 7}deg) scaleY(${1 - .07 * k})`));
+          break;
+        }
+        case 'humanoid': {
+          // บินแบบคน: แขนแกว่ง ขาเตะช้า ๆ ไอพ่นแรงตามความเร็ว ถูกลูบ/ตกใจจะโบกมือ
+          this.ph += dt * (2.2 + v * 4);
+          const s = Math.sin(this.ph), amp = .5 + Math.min(1.5, v) * .6;
+          P.arms.forEach((el, i) => {
+            const a = poked ? -110 + Math.sin(t * 16 + i * 2) * 25 : (i ? -s : s) * 16 * amp - v * 10;
+            T(el, `rotate(${i ? -a * .6 : a}deg)`);
+          });
+          P.legx.forEach((el, i) => T(el, `rotate(${(i ? -s : s) * 10 * amp + v * 8}deg)`));
+          T(P.head, `rotate(${Math.sin(t * 1.3 + this.q) * 4 - v * 3}deg)`);
+          for (const f of P.flames) T(f, `scaleY(${.5 + v * .55 + Math.random() * .25})`);
+          break;
+        }
+        case 'rover': {
+          // ล้อหมุนตามระยะที่วิ่งจริง เสากล้องส่ายช้า ๆ
+          this.roll = (this.roll || 0) + this.vx * dt * 60 / 9 * 57.3;
+          for (const w of P.wheels) T(w, `rotate(${this.roll}deg)`);
+          P.stalks.forEach(el => T(el, `rotate(${Math.sin(t * .8) * 18}deg)`));
+          P.claws.forEach(el => { const c = (t * .5) % 4; T(el, `rotate(${c < .4 ? Math.sin(c / .4 * Math.PI) * 18 : 0}deg)`); });
+          T(this.bob, `translateY(${Math.abs(this.vx) > .2 ? Math.sin(t * 22) * .6 : 0}px)`);
+          break;
+        }
+        case 'crab': case 'hermit': {
+          this.legAmp += ((moving ? 1 : 0) - this.legAmp) * Math.min(1, dt * 8);
+          this.ph += dt * (4 + v * 12);
+          P.legs.forEach((el, i) => T(el, `rotate(${Math.sin(this.ph + i * Math.PI / 2) * 14 * this.legAmp}deg)`));
+          P.stalks.forEach((el, i) => T(el, `rotate(${Math.sin(t * 1.7 + i * 1.3) * 6}deg)`));
+          P.claws.forEach((el, i) => {
+            let a;
+            if (poked && !this.isCleaner) a = Math.sin(t * 14 + i) * 18 - 18;
+            else { const c = (t * .6 + i * .5) % 4; a = c < .25 ? -Math.sin(c / .25 * Math.PI) * 14 : 0; }
+            T(el, `rotate(${i ? -a : a}deg)`);
+          });
+          if (P.shell) T(P.shell, `rotate(${Math.sin(this.ph * .5) * 2.5 * this.legAmp}deg)`);
+          break;
+        }
+      }
+
+      // กะพริบตา (บางครั้งกะพริบสองที) และตาปรือตอนหิวจนหมดแรง
+      if (t > this.blinkAt) { this.blinkUntil = t + .13; this.blinkAt = t + (Math.random() < .2 ? .35 : rand(2.2, 6)); }
+      const es = t < this.blinkUntil ? .1 : (this.data && this.data.hunger <= 0 ? .5 : 1);
+      if (es !== this.eyeS) { this.eyeS = es; for (const e of P.eyes) e.style.transform = `scaleY(${es})`; }
+
+      // ลูกตามองตามอาหาร หรือเมาส์ที่อยู่ใกล้ ๆ
+      let gx = null, gy = null;
+      if (this.lookAt) { gx = this.lookAt.x; gy = this.lookAt.y; }
+      else if (Math.hypot(mouseX - (this.x + this.w / 2), mouseY - (this.y + this.h / 2)) < 320) { gx = mouseX; gy = mouseY; }
+      else if (world.attention) { gx = world.attention.x; gy = world.attention.y; }
+      let lx = 1.2, ly = 0;
+      if (gx !== null) {
+        const m = this.mouth(), dx = (gx - m.x) * this.dir, dy = gy - m.y, L = Math.hypot(dx, dy) || 1, off = Math.min(1.8, L / 30);
+        lx = dx / L * off; ly = dy / L * off;
+      }
+      this.px += (lx - this.px) * .15; this.py += (ly - this.py) * .15;
+      const pt = `translate(${this.px.toFixed(2)}px,${this.py.toFixed(2)}px)`;
+      for (const p of P.pupils) p.style.transform = pt;
+    }
+
+    bubble() {
+      if (this.def.mode === 'crawl' || this.dragging) return;
+      const m = this.mouth();
+      spawn('bub', m.x, m.y - 6);
+    }
+
+    destroy() {
+      for (let i = 0; i < 6; i++) spawn('bub', this.x + this.w / 2 + rand(-20, 20), this.y + this.h / 2 + rand(-15, 15));
+      this.el.remove();
+    }
+  }
+
+  // ---------- space events ----------
+  const ART = window.SEA_EVENT_ART;
+  const anyPet = () => (pets.size ? pick([...pets.values()]) : null);
+
+  const toastEl = document.createElement('div');
+  toastEl.className = 'toast';
+  layer.appendChild(toastEl);
+  let toastTimer = 0;
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3500);
+  }
+
+  function entity(svg, w, h, cls, behind = false) {
+    const el = document.createElement('div');
+    el.className = 'ent ' + cls;
+    el.style.width = w + 'px'; el.style.height = h + 'px';
+    el.innerHTML = `<div class="eflip">${svg}</div>`;
+    if (behind) layer.prepend(el); else layer.appendChild(el);
+    return {
+      el, inner: el.firstElementChild, w, h, x: 0, y: 0, vx: 0, vy: 0, dir: 1,
+      draw(rot = 0) {
+        el.style.transform = `translate(${this.x}px,${this.y}px)`;
+        this.inner.style.transform = `scaleX(${this.dir}) rotate(${rot}deg)`;
+      },
+      remove() { el.remove(); },
+    };
+  }
+
+  // ฝูงดาวจิ๋ว: ลอยตามหัวฝูง และกระจายหนีเมื่อสัตว์ประหลาดเข้าใกล้
+  const STAR = 26;
+  function makeSchool(dir, cy, n, speed) {
+    const W = innerWidth, colors = ['#ffe066', '#9ad8ff', '#ffadd2', '#b9f6ca', '#ffd3a1'];
+    const base = pick(colors);
+    const lead = { x: dir > 0 ? -40 : W + 40, y: cy };
+    const fish = [];
+    for (let i = 0; i < n; i++) {
+      const e = entity(ART.wildStar(Math.random() < .7 ? base : pick(colors)), STAR, STAR, 'wild');
+      Object.assign(e, { ox: -dir * rand(0, 170), oy: rand(-60, 60), ph: rand(0, 6), dead: false });
+      e.x = lead.x + e.ox; e.y = lead.y + e.oy; e.dir = dir;
+      fish.push(e);
+    }
+    return {
+      fish, lead,
+      update(t, k, threat) {
+        lead.x += speed * dir * k;
+        for (const f of fish) {
+          if (f.dead) continue;
+          const tx = lead.x + f.ox, ty = lead.y + f.oy + Math.sin(t * 2 + f.ph) * 8;
+          let dvx = clamp((tx - f.x) * .05, -5, 5) + speed * dir * .6, dvy = clamp((ty - f.y) * .05, -4, 4);
+          if (threat) {
+            const dx = f.x - threat.cx, dy = f.y - threat.cy, d = Math.hypot(dx, dy) || 1;
+            if (d < 170) { dvx += dx / d * 5; dvy += dy / d * 5; }
+          }
+          f.vx += (dvx - f.vx) * Math.min(1, .12 * k); f.vy += (dvy - f.vy) * Math.min(1, .12 * k);
+          f.x += f.vx * k; f.y += f.vy * k;
+          if (Math.abs(f.vx) > .3) f.dir = Math.sign(f.vx);
+          f.draw(Math.sin(t * 3 + f.ph) * 15);
+        }
+      },
+      gone(W) { return fish.every(f => f.dead || (dir > 0 ? f.x > W + 60 : f.x < -100)); },
+      remove() { for (const f of fish) f.remove(); },
+    };
+  }
+
+  // 👾 สัตว์ประหลาดไล่งับดาวจิ๋ว เพื่อน ๆ ของเราตกใจหนี แต่ไม่โดนกิน
+  const SHARK = { w: 230, h: 115, mx: .95, my: .6 };
+  function startMonster() {
+    const W = innerWidth, H = innerHeight, dir = Math.random() < .5 ? 1 : -1;
+    toast('👾 ระวัง! สัตว์ประหลาดกินดาวมาแล้ว');
+    const school = makeSchool(dir, H * rand(.3, .55), 10, 2.2);
+    const sh = entity(ART.monster, SHARK.w, SHARK.h, 'shark');
+    sh.x = dir > 0 ? -SHARK.w - 160 : W + 160; sh.y = school.lead.y - SHARK.h / 2; sh.dir = dir;
+    const t0 = now();
+    let eaten = 0, leaving = false, entered = false, chompUntil = 0;
+    setTimeout(() => anyPet()?.say('มีอะไรมาแน่ะ… 😨', 2500), 900);
+    const mouthOf = () => ({ x: sh.x + (sh.dir > 0 ? SHARK.mx : 1 - SHARK.mx) * SHARK.w, y: sh.y + SHARK.my * SHARK.h });
+    return {
+      update(t, dt, W, H) {
+        const k = dt * 60;
+        world.shark = { cx: sh.x + SHARK.w / 2, cy: sh.y + SHARK.h / 2 };
+        school.update(t, k, world.shark);
+        let target = null, bd = Infinity;
+        if (!leaving) {
+          const m = mouthOf();
+          for (const f of school.fish) {
+            if (f.dead || f.x < -40 || f.x > W + 40) continue;
+            const d = Math.hypot(f.x + STAR / 2 - m.x, f.y + STAR / 2 - m.y);
+            if (d < bd) { bd = d; target = f; }
+          }
+          if (eaten >= 3 || t - t0 > 18 || (!target && entered)) { leaving = true; target = null; }
+        }
+        let tx, ty, sp = 3.3;
+        if (!target) { tx = sh.dir > 0 ? W + 500 : -SHARK.w - 500; ty = sh.y; sp = leaving ? 4.2 : 3; }
+        else { tx = target.x + STAR / 2 - (sh.dir > 0 ? SHARK.mx : 1 - SHARK.mx) * SHARK.w; ty = target.y + STAR / 2 - SHARK.my * SHARK.h; }
+        const dx = tx - sh.x, dy = ty - sh.y, d = Math.hypot(dx, dy) || 1, ik = Math.min(1, .035 * k);
+        sh.vx += (dx / d * sp - sh.vx) * ik; sh.vy += (dy / d * sp * .6 - sh.vy) * ik;
+        sh.x += sh.vx * k; sh.y = clamp(sh.y + sh.vy * k, -20, H - SHARK.h + 20);
+        if (Math.abs(sh.vx) > .5) sh.dir = Math.sign(sh.vx);
+        if (target && bd < 30) {
+          const m = mouthOf();
+          target.dead = true; target.remove(); eaten++; chompUntil = t + .35;
+          spawn('fx bite', m.x, m.y - 14, 'งั่ม!');
+          for (let i = 0; i < 4; i++) spawn('bub', m.x + rand(-10, 10), m.y + rand(-10, 10));
+        }
+        sh.el.classList.toggle('chomp', t < chompUntil || (!!target && bd < 95));
+        sh.draw(clamp(sh.vy * 4, -12, 12));
+        if (sh.x > 0 && sh.x < W - SHARK.w) entered = true;
+        if (leaving && entered && (sh.x > W + 200 || sh.x < -SHARK.w - 200)) return false;
+        return t - t0 < 40;
+      },
+      end() {
+        sh.remove(); school.remove(); world.shark = null;
+        setTimeout(() => anyPet()?.say(pick(['รอดแล้ว 😮‍💨', 'น่ากลัวจัง… แต่ไม่เป็นไรแล้ว', 'มันไปแล้ว เย้!'])), 600);
+      },
+    };
+  }
+
+  // ☄️ ดาวหางพุ่งผ่านช้า ๆ ทุกตัวหันไปมองและขอพร
+  function startComet() {
+    const W = innerWidth, H = innerHeight, dir = Math.random() < .5 ? 1 : -1;
+    const ww = Math.min(560, W * .55), wh = ww * .4;
+    toast('☄️ ดาวหางพุ่งผ่านมา รีบขอพรเร็ว!');
+    const e = entity(ART.comet, ww, wh, 'whale', true);
+    e.x = dir > 0 ? -ww - 40 : W + 40; e.y = H * rand(.06, .22); e.dir = dir;
+    const t0 = now();
+    let sparkAt = 0, said = false;
+    return {
+      update(t, dt, W) {
+        const k = dt * 60;
+        e.x += dir * 1.3 * k; e.y += .12 * k;
+        e.draw(-4);
+        const hx = e.x + (dir > 0 ? ww * .82 : ww * .18), hy = e.y + wh / 2;
+        world.attention = { x: hx, y: hy };
+        if (t > sparkAt) { sparkAt = t + .25; spawn('fx small', hx - dir * rand(30, 160), hy + rand(-25, 25), pick(['✨', '⭐', '·'])); }
+        if (!said && t - t0 > 3) { said = true; anyPet()?.say(pick(['ว้าว ดาวหาง! สวยจัง ☄️', 'ขอให้ได้กินขนมเยอะ ๆ 🙏', 'หางยาวมากเลย ✨'])); }
+        return dir > 0 ? e.x < W + 60 : e.x > -ww - 60;
+      },
+      end() { e.remove(); world.attention = null; },
+    };
+  }
+
+  // 🌟 ฝูงดาวจิ๋วลอยผ่าน (ไม่มีสัตว์ประหลาด)
+  function startStars() {
+    const H = innerHeight, dir = Math.random() < .5 ? 1 : -1;
+    toast('🌟 ฝูงดาวจิ๋วลอยผ่านมา');
+    const s = makeSchool(dir, H * rand(.25, .7), 14, 1.8);
+    const t0 = now();
+    let said = false;
+    return {
+      update(t, dt, W) {
+        s.update(t, dt * 60, null);
+        world.attention = { x: s.lead.x, y: s.lead.y };
+        if (!said && t - t0 > 2.5) { said = true; anyPet()?.say(pick(['เพื่อนใหม่! 🌟', 'ลอยไปไหนกันจ๊ะ~', 'ขอไปด้วยคน!'])); }
+        return !s.gone(W) && t - t0 < 40;
+      },
+      end() { s.remove(); world.attention = null; },
+    };
+  }
+
+  // 🌠 ฝนดาวตก: คลิกดาวตกเพื่อขอพร เพื่อน ๆ ก็ไล่งับดาวตกด้วย
+  function startMeteors() {
+    toast('🌠 ฝนดาวตก! คลิกดาวตกเพื่อขอพร');
+    const t0 = now(), TOTAL = 24, side = Math.random() < .5 ? 1 : -1;
+    const vx0 = -side * rand(1.6, 2.2), vy0 = rand(1.8, 2.4);
+    const ang = Math.atan2(-vy0, -vx0) * 180 / Math.PI + 180;
+    let spawned = 0, wished = 0, popped = 0;
+    const drop = b => { b.done = true; b.el.remove(); world.bubbles = world.bubbles.filter(o => o !== b); };
+    const pop = (b, byUser) => {
+      if (b.done) return;
+      drop(b);
+      spawn('popfx', b.x, b.y, '', { '--s': b.r * 1.6 + 'px' });
+      popped++;
+      if (byUser) {
+        wished++;
+        spawn('fx', b.x, b.y, pick(['🙏', '✨', '💫', '🌟']));
+        for (const p of S.pets) p.happy = Math.min(100, p.happy + 1);
+        persistSoon();
+      }
+    };
+    const add = () => {
+      const r = rand(10, 20), el = document.createElement('div');
+      el.className = 'meteor';
+      el.style.setProperty('--r', r + 'px');
+      el.style.setProperty('--a', ang + 'deg');
+      el.innerHTML = '<i></i>';
+      layer.appendChild(el);
+      const W = innerWidth, H = innerHeight;
+      const fromTop = Math.random() < .7;
+      const b = {
+        el, r, done: false,
+        x: fromTop ? rand(0, W) : (side > 0 ? W + 20 : -20), y: fromTop ? -20 : rand(0, H * .5),
+        vx: vx0 * rand(.85, 1.15), vy: vy0 * rand(.85, 1.15),
+      };
+      el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pop(b, true); });
+      world.bubbles.push(b);
+      spawned++;
+    };
+    return {
+      update(t, dt, W, H) {
+        const k = dt * 60;
+        while (spawned < TOTAL && (t - t0) * 3.5 > spawned) add();
+        for (const b of world.bubbles.slice()) {
+          b.x += b.vx * k; b.y += b.vy * k;
+          b.el.style.transform = `translate(${b.x}px,${b.y}px)`;
+          if (b.y > H + 30 || b.x < -60 || b.x > W + 60) { drop(b); continue; }
+          for (const c of pets.values()) {
+            const m = c.mouth();
+            if (Math.hypot(m.x - b.x, m.y - b.y) < b.r + 10) { pop(b, false); if (Math.random() < .35) c.say('ขอพร! 🌠', 900); break; }
+          }
+        }
+        return spawned < TOTAL || world.bubbles.length > 0;
+      },
+      end() {
+        for (const b of world.bubbles) b.el.remove();
+        world.bubbles = [];
+        if (wished >= 3) anyPet()?.say(`ขอพรไป ${wished} ข้อ สมหวังแน่! 🌠`);
+      },
+    };
+  }
+
+  // 🕳️ หลุมดำโผล่มาแป๊บหนึ่ง ดูดทุกอย่างให้หมุนวน แล้วหายไป
+  function startBlackhole() {
+    const W = innerWidth, H = innerHeight, D = 8, t0 = now(), size = 170;
+    const cx = rand(W * .3, W * .7), cy = rand(H * .3, H * .6);
+    toast('🕳️ หลุมดำ! จับไว้ให้แน่น');
+    const e = entity(ART.blackhole, size, size, 'hole', true);
+    e.x = cx - size / 2; e.y = cy - size / 2; e.draw(0);
+    const svg = e.el.querySelector('svg');
+    svg.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 900, easing: 'cubic-bezier(.3,1.4,.6,1)' });
+    let suckAt = 0, said = false, closing = false;
+    return {
+      update(t) {
+        const p = (t - t0) / D;
+        if (p >= 1) return false;
+        world.pull = { x: cx, y: cy, s: 1.7 * Math.sin(Math.PI * Math.min(1, p * 1.15)) };
+        world.attention = { x: cx, y: cy };
+        if (t > suckAt) {
+          suckAt = t + .05;
+          const a = rand(0, Math.PI * 2), r = rand(140, 300), sx = cx + Math.cos(a) * r, sy = cy + Math.sin(a) * r;
+          spawn('suck', sx, sy, '', { '--tx': (cx - sx) + 'px', '--ty': (cy - sy) + 'px' });
+        }
+        if (!said && p > .15) { said = true; anyPet()?.say(pick(['ดูดดด~ 🌀', 'ช่วยด้วย หมุนติ้ว!', 'โอ๊ะ ดึงแรงมาก!'])); }
+        if (!closing && p > .88) { closing = true; svg.animate([{ transform: 'scale(1)' }, { transform: 'scale(0)' }], { duration: 900, fill: 'forwards', easing: 'ease-in' }); }
+        return true;
+      },
+      end() {
+        e.remove(); world.pull = null; world.attention = null;
+        setTimeout(() => anyPet()?.say(pick(['เวียนหัวไปหมดแล้ว 😵‍💫', 'หลุดออกมาได้แล้ว เฮ้อ~'])), 500);
+      },
+    };
+  }
+
+  // 📡 แคปซูลข้อความลอยลงมา คลิกเปิดอ่านได้ ทุกตัวมีความสุขขึ้น
+  function startCapsule() {
+    toast('📡 มีแคปซูลลอยมา… ข้างในมีอะไรนะ?');
+    const e = entity(ART.capsule, 34, 52, 'bottle');
+    e.el.title = 'คลิกเพื่อเปิดแคปซูล';
+    e.x = rand(80, innerWidth - 120); e.y = -60;
+    let landedAt = 0, opened = false, closed = false, closeAt = 0, sparkAt = 0, card = null;
+    const open = () => {
+      opened = true;
+      e.el.style.opacity = '.5';
+      for (const p of S.pets) p.happy = Math.min(100, p.happy + 5);
+      persist();
+      for (const c of pets.values()) c.hearts();
+      card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = '<button class="x" title="ปิด">✕</button><div class="ct">📡 ข้อความจากดวงดาว</div><div class="cm"></div>';
+      card.querySelector('.cm').textContent = pick(window.SEA_BOTTLE_MESSAGES);
+      card.style.left = clamp(e.x - 100, 10, innerWidth - 260) + 'px';
+      card.style.top = Math.max(10, innerHeight - 230) + 'px';
+      card.addEventListener('pointerdown', ev => ev.stopPropagation());
+      card.querySelector('.x').addEventListener('click', ev => { ev.stopPropagation(); closed = true; });
+      layer.appendChild(card);
+      closeAt = now() + 25;
+    };
+    e.el.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); if (!opened) open(); });
+    e.el.addEventListener('click', ev => ev.stopPropagation());
+    return {
+      update(t, dt, W, H) {
+        const floor = H - 54;
+        if (e.y < floor) { e.y = Math.min(floor, e.y + .9 * dt * 60); if (e.y >= floor) landedAt = t; }
+        e.draw(e.y < floor ? Math.sin(t * 1.6) * 12 : 10 + Math.sin(t * 1.2) * 2);
+        if (!opened && t > sparkAt) { sparkAt = t + 1.2; spawn('fx small', e.x + 17 + rand(-14, 14), e.y + rand(0, 20), '✨'); }
+        if (opened) return !closed && t < closeAt;
+        return !(landedAt && t - landedAt > 90);
+      },
+      end() { e.remove(); card?.remove(); },
+    };
+  }
+
+  const EVENTS = { monster: startMonster, comet: startComet, stars: startStars, meteors: startMeteors, blackhole: startBlackhole, capsule: startCapsule };
+  const WEIGHTS = [['monster', 20], ['comet', 16], ['stars', 16], ['meteors', 18], ['blackhole', 14], ['capsule', 16]];
+  let ev = null, nextEventAt = now() + rand(90, 240);
+
+  function runEvent(type) {
+    if (!EVENTS[type]) return;
+    if (ev) { ev.end(); ev = null; }
+    ev = EVENTS[type]();
+    for (const c of pets.values()) c.nextWander = 0;
+  }
+  function randomEvent() {
+    let r = Math.random() * 100;
+    for (const [id, w] of WEIGHTS) if ((r -= w) < 0) return id;
+    return 'stars';
+  }
+
+  // สุ่มเหตุการณ์อวกาศทุก 4–9 นาที เฉพาะแท็บที่กำลังใช้งาน
+  setInterval(() => {
+    if (ev || S.events === false || !S.enabled || document.hidden || !document.hasFocus()) return;
+    if (now() > nextEventAt) runEvent(randomEvent());
+  }, 5000);
+
+  // ---------- sync with storage ----------
+  function syncPets(greet) {
+    const W = innerWidth, H = innerHeight, ids = new Set();
+    for (const p of S.pets) {
+      ids.add(p.id);
+      const def = SP[p.species] || SP.rocket;
+      let c = pets.get(p.id);
+      if (!c) {
+        c = new Critter(def, p);
+        c.place(W, H);
+        pets.set(p.id, c);
+        if (greet) setTimeout(() => c.say(`สวัสดี! เราชื่อ${p.name} ✨`), 400);
+      } else {
+        c.data = p;
+        if (c.def !== def) c.setDef(def);
+        c.nm.textContent = p.name;
+      }
+      c.applyMood();
+    }
+    for (const [id, c] of pets) if (!ids.has(id)) { c.destroy(); pets.delete(id); }
+  }
+
+  function syncCleaner() {
+    const want = S.cleaner !== false;
+    if (want && !cleaner) {
+      cleaner = new Critter(CLEANER, null, true);
+      cleaner.place(innerWidth, innerHeight);
+    } else if (!want && cleaner) { cleaner.destroy(); cleaner = null; }
+  }
+
+  function resizeAll() {
+    for (const c of pets.values()) c.setDef(c.def);
+    if (cleaner) cleaner.setDef(cleaner.def);
+  }
+
+  // ---------- loop ----------
+  let last = 0;
+  function frame(ms) {
+    requestAnimationFrame(frame);
+    const hidden = !S.enabled || document.fullscreenElement;
+    host.style.display = hidden ? 'none' : '';
+    const t = ms / 1000, dt = Math.min(.05, last ? (ms - last) / 1000 : .016);
+    last = ms;
+    if (hidden) return;
+    const W = innerWidth, H = innerHeight;
+    updateFoods(t, dt * 60, H);
+    if (ev && !ev.update(t, dt, W, H)) { ev.end(); ev = null; nextEventAt = now() + rand(240, 540); }
+    for (const c of pets.values()) c.step(t, dt, W, H);
+    if (cleaner) cleaner.stepCleaner(t, dt, W, H);
+  }
+
+  // ---------- timers ----------
+  setInterval(() => {
+    if (!S.enabled || document.hidden) return;
+    for (const c of pets.values()) if (Math.random() < .35) c.bubble();
+  }, 2500);
+
+  setInterval(() => {
+    if (!S.enabled || document.hidden || !pets.size || Math.random() < .4) return;
+    const c = pick([...pets.values()]);
+    c.say(phrase(c));
+  }, 40000);
+
+  // ความหิวลดลงเฉพาะตอนแท็บนี้ถูกใช้งานอยู่ (กันนับซ้ำหลายแท็บ)
+  let focusMinutes = 0;
+  setInterval(() => {
+    if (!alive() || document.hidden || !document.hasFocus()) return;
+    focusMinutes++;
+    for (const p of S.pets) {
+      p.hunger = Math.max(0, p.hunger - 1);
+      p.happy = Math.max(0, p.happy - (p.hunger < 30 ? 1.5 : .4));
+    }
+    persist();
+    for (const c of pets.values()) c.applyMood();
+    if (S.enabled && focusMinutes % 50 === 0 && pets.size)
+      pick([...pets.values()]).say('ใช้คอมมา 50 นาทีแล้ว ลุกยืดเส้นหน่อยไหม? 🙆', 6000);
+  }, 60000);
+
+  // ---------- start ----------
+  chrome.storage.local.get(null, v => {
+    S = { ...window.SEA_DEFAULTS, ...v };
+    S.pets = window.SEA_normalizePets(v);
+    if (!Array.isArray(v.pets)) persist();
+    document.documentElement.appendChild(host);
+    syncPets(false);
+    syncCleaner();
+    requestAnimationFrame(frame);
+    setTimeout(() => {
+      const first = pets.values().next().value;
+      if (S.enabled && first) first.say(first.data.hunger < 30 ? 'หิวจัง… 🥺' : pets.size > 1 ? 'หวัดดี! พวกเรามาแล้ว 🚀' : `หวัดดี! ${first.data.name}มาแล้ว 🚀`);
+    }, 1200);
+  });
+
+  chrome.storage.onChanged.addListener((ch, area) => {
+    if (area !== 'local') return;
+    const oldAt = S.feedReq && S.feedReq.at || 0;
+    for (const k in ch) S[k] = ch[k].newValue;
+    if (ch.pets) { S.pets = Array.isArray(S.pets) ? S.pets : []; syncPets(true); }
+    if (ch.size) resizeAll();
+    if (ch.cleaner) syncCleaner();
+    if (ch.eventReq && S.eventReq && !document.hidden && S.enabled) runEvent(S.eventReq.type);
+    if (ch.feedReq && S.feedReq && S.feedReq.at > oldAt && !document.hidden && S.enabled) {
+      const n = pets.size || 1, kind = S.feedReq.kind === 'rock' ? 'rock' : 'o2';
+      for (const c of pets.values()) dropFood(c.x + c.w / 2, c.y, kind === 'rock' ? (n > 3 ? 2 : 3) : (n > 3 ? 1 : 2), kind);
+    }
+  });
+})();
